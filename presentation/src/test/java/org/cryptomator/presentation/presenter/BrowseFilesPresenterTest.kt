@@ -22,6 +22,7 @@ import org.cryptomator.domain.usecases.ProgressAwareResultHandler
 import org.cryptomator.domain.usecases.ResultHandler
 import org.cryptomator.domain.usecases.cloud.DownloadState
 import org.cryptomator.domain.usecases.cloud.EndExternalEditingUseCase
+import org.cryptomator.domain.usecases.cloud.EnsureVaultThumbnailsUseCase
 import org.cryptomator.domain.usecases.cloud.ImportMicrosoftWorkaroundCopyUseCase
 import org.cryptomator.domain.usecases.cloud.ListVaultFolderUseCase
 import org.cryptomator.domain.usecases.cloud.OpenVaultFilesUseCase
@@ -80,6 +81,7 @@ class BrowseFilesPresenterTest {
 	private val view: BrowseFilesView = mock()
 	private val vaultDocumentRepository: VaultDocumentRepository = mock()
 	private val listVaultFolderUseCase: ListVaultFolderUseCase = mock()
+	private val thumbnails: EnsureVaultThumbnailsUseCase = mock()
 	private val listings = mutableListOf<ResultHandler<VaultListing>>()
 	private val assertUnlockedUseCase: AssertUnlockedUseCase = mock()
 	private val endExternalEditingUseCase: EndExternalEditingUseCase = mock()
@@ -153,7 +155,7 @@ class BrowseFilesPresenterTest {
 		importMicrosoftWorkaroundCopyUseCase = importMicrosoftWorkaroundCopyUseCase,
 		externalEditingSteps = externalEditingSteps,
 		listVaultFolderUseCase = listVaultFolderUseCase,
-		ensureVaultThumbnailsUseCase = mock(),
+		ensureVaultThumbnailsUseCase = thumbnails,
 		vaultDocumentRepository = vaultDocumentRepository,
 		contentResolverUtil = mock(),
 		addExistingVaultWorkflow = mock(),
@@ -171,6 +173,24 @@ class BrowseFilesPresenterTest {
 		licenseEnforcer = licenseEnforcer,
 		exceptionMappings = exceptionMappings
 	).also { it.view = view }
+
+	@Test
+	fun `turning off previews drops the waiting batch and allows later requests`() {
+		val launcher: EnsureVaultThumbnailsUseCase.Launcher = mock()
+		whenever(thumbnails.withFiles(any())).thenReturn(launcher)
+		whenever(sharedPreferencesHandler.browserThumbnails).thenReturn(true)
+		inTest.onThumbnailsMissing(listOf(file("first.jpg")))
+		inTest.onThumbnailsMissing(listOf(file("waiting.jpg")))
+		val first = argumentCaptor<ResultHandler<Void?>>().apply { verify(launcher).run(capture()) }.firstValue
+
+		whenever(sharedPreferencesHandler.browserThumbnails).thenReturn(false)
+		first.onFinished()
+		verify(launcher, times(1)).run(any())
+
+		whenever(sharedPreferencesHandler.browserThumbnails).thenReturn(true)
+		inTest.onThumbnailsMissing(listOf(file("later.jpg")))
+		verify(launcher, times(2)).run(any())
+	}
 
 	@Test
 	fun `the displayed folder is shown where its listing found it, e g after another app renamed it`() {

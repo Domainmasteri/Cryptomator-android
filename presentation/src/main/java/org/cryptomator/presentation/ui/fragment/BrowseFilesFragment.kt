@@ -66,6 +66,13 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 	 */
 	private val missingThumbnails = LinkedHashSet<CloudFileModel>()
 
+	private val reportMissingThumbnails = Runnable {
+		if (cloudNodesAdapter.display.previews && missingThumbnails.isNotEmpty()) {
+			browseFilesPresenter.onThumbnailsMissing(ArrayList(missingThumbnails))
+		}
+		missingThumbnails.clear()
+	}
+
 	private val nodeClickListener = object : BrowseFilesAdapter.ItemClickListener {
 		override fun onFolderClicked(cloudFolderModel: CloudFolderModel) {
 			browseFilesPresenter.onFolderClicked(cloudFolderModel)
@@ -102,12 +109,7 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		 */
 		override fun onThumbnailMissing(cloudFile: CloudFileModel) {
 			if (missingThumbnails.isEmpty()) {
-				binding.recyclerViewLayout.recyclerView.post {
-					if (cloudNodesAdapter.display.previews && missingThumbnails.isNotEmpty()) {
-						browseFilesPresenter.onThumbnailsMissing(ArrayList(missingThumbnails))
-					}
-					missingThumbnails.clear()
-				}
+				binding.recyclerViewLayout.recyclerView.post(reportMissingThumbnails)
 			}
 			missingThumbnails.add(cloudFile)
 		}
@@ -145,11 +147,21 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		}
 	}
 
+	override fun onDestroyView() {
+		clearMissingThumbnails()
+		super.onDestroyView()
+	}
+
+	private fun clearMissingThumbnails() {
+		binding.recyclerViewLayout.recyclerView.removeCallbacks(reportMissingThumbnails)
+		missingThumbnails.clear()
+	}
+
 	fun updateDisplay() {
 		val recycler = binding.recyclerViewLayout.recyclerView
 		val display = BrowserDisplay(sharedPreferencesHandler.browserGrid, sharedPreferencesHandler.browserThumbnails)
 		if (!display.previews) {
-			missingThumbnails.clear()
+			clearMissingThumbnails()
 		}
 		val current = recycler.layoutManager as? LinearLayoutManager
 		if (current == null || display.grid != (current is GridLayoutManager)) {
