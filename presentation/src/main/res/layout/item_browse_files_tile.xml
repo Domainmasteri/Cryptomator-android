@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:background="?android:attr/selectableItemBackground"
+	android:foreground="@drawable/item_browse_files_node_selector"
+	android:padding="4dp">
+
+	<ImageView
+		android:id="@+id/cloud_node_image"
+		android:layout_width="match_parent"
+		android:layout_height="112dp"
+		android:padding="4dp"
+		android:scaleType="fitCenter" />
+
+	<include
+		android:id="@+id/controls"
+		layout="@layout/view_browse_files_controls"
+		android:layout_width="48dp"
+		android:layout_height="48dp"
+		android:layout_below="@id/cloud_node_image"
+		android:layout_alignParentEnd="true" />
+
+	<include
+		android:id="@+id/ll_cloud_folder_content"
+		layout="@layout/view_cloud_folder_content"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_below="@id/cloud_node_image"
+		android:layout_marginStart="8dp"
+		android:layout_marginTop="4dp"
+		android:layout_toStartOf="@id/controls" />
+
+	<include
+		android:id="@+id/ll_cloud_file_content"
+		layout="@layout/view_cloud_file_content"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:layout_below="@id/cloud_node_image"
+		android:layout_marginStart="8dp"
+		android:layout_marginTop="4dp"
+		android:layout_toStartOf="@id/controls" />
+</RelativeLayout>

@@ -349,6 +349,11 @@ class BrowseFilesPresenter @Inject constructor( //
 	}
 
 	private fun ensureThumbnailsNow(files: List<CloudFileModel>, done: () -> Unit) {
+		// Previews may have been turned off while this batch waited for the previous one.
+		if (!sharedPreferencesHandler.browserThumbnails) {
+			done()
+			return
+		}
 		ensureVaultThumbnailsUseCase //
 			.withFiles(files.map { it.toCloudNode() }) //
 			.run(object : DefaultResultHandler<Void?>() {
