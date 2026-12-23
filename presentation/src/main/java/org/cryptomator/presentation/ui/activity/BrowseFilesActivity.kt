@@ -189,6 +189,16 @@ class BrowseFilesActivity : BaseActivity<ActivityLayoutBinding>(ActivityLayoutBi
 			showCreateFolderDialog()
 			true
 		}
+		R.id.action_grid -> {
+			sharedPreferencesHandler.browserGrid = !sharedPreferencesHandler.browserGrid
+			browseFilesFragment().updateDisplay()
+			true
+		}
+		R.id.action_previews -> {
+			sharedPreferencesHandler.browserThumbnails = !sharedPreferencesHandler.browserThumbnails
+			browseFilesFragment().updateDisplay()
+			true
+		}
 		R.id.action_select_items -> {
 			browseFilesPresenter.onSelectionModeActivated()
 			true
@@ -277,6 +287,8 @@ class BrowseFilesActivity : BaseActivity<ActivityLayoutBinding>(ActivityLayoutBi
 			menu.findItem(R.id.action_share_items).isEnabled = enableGeneralSelectionActions
 		}
 
+		menu.findItem(R.id.action_grid)?.isChecked = sharedPreferencesHandler.browserGrid
+		menu.findItem(R.id.action_previews)?.isChecked = sharedPreferencesHandler.browserThumbnails
 		val searchView = menu.findItem(R.id.action_search).actionView as SearchView
 		searchView.setOnQueryTextListener(this)
 		searchView.setOnCloseListener(this)

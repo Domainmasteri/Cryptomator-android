@@ -8,7 +8,9 @@ import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.RelativeLayout
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import org.cryptomator.domain.CloudNode
 import org.cryptomator.generator.Fragment
@@ -26,7 +28,9 @@ import org.cryptomator.presentation.model.CloudNodeModel
 import org.cryptomator.presentation.model.ProgressModel
 import org.cryptomator.presentation.presenter.BrowseFilesPresenter
 import org.cryptomator.presentation.ui.adapter.BrowseFilesAdapter
+import org.cryptomator.presentation.ui.adapter.BrowserDisplay
 import org.cryptomator.presentation.util.ResourceHelper.Companion.getPixelOffset
+import org.cryptomator.util.SharedPreferencesHandler
 import java.util.Optional
 import javax.inject.Inject
 
@@ -38,6 +42,9 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 
 	@Inject
 	lateinit var browseFilesPresenter: BrowseFilesPresenter
+
+	@Inject
+	lateinit var sharedPreferencesHandler: SharedPreferencesHandler
 
 	private var navigationMode: ChooseCloudNodeSettings.NavigationMode? = null
 
@@ -96,7 +103,9 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		override fun onThumbnailMissing(cloudFile: CloudFileModel) {
 			if (missingThumbnails.isEmpty()) {
 				binding.recyclerViewLayout.recyclerView.post {
-					browseFilesPresenter.onThumbnailsMissing(ArrayList(missingThumbnails))
+					if (cloudNodesAdapter.display.previews && missingThumbnails.isNotEmpty()) {
+						browseFilesPresenter.onThumbnailsMissing(ArrayList(missingThumbnails))
+					}
 					missingThumbnails.clear()
 				}
 			}
@@ -120,7 +129,7 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 		cloudNodesAdapter.setChooseCloudNodeSettings(chooseCloudNodeSettings)
 		navigationMode?.let { cloudNodesAdapter.updateNavigationMode(it) }
 
-		binding.recyclerViewLayout.recyclerView.layoutManager = LinearLayoutManager(context())
+		updateDisplay()
 		binding.recyclerViewLayout.recyclerView.adapter = cloudNodesAdapter
 		binding.recyclerViewLayout.recyclerView.setHasFixedSize(true)
 		binding.recyclerViewLayout.recyclerView.setPadding(0, 0, 0, TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 88f, resources.displayMetrics).toInt())
@@ -133,6 +142,36 @@ class BrowseFilesFragment : BaseFragment<FragmentBrowseFilesBinding>(FragmentBro
 			isSelectionMode(FOLDERS_ONLY) -> setupViewForFolderSelection()
 			isSelectionMode(FILES_ONLY) -> setupViewForFilesSelection()
 			isNavigationMode(SELECT_ITEMS) -> setupViewForNodeSelectionMode()
+		}
+	}
+
+	fun updateDisplay() {
+		val recycler = binding.recyclerViewLayout.recyclerView
+		val display = BrowserDisplay(sharedPreferencesHandler.browserGrid, sharedPreferencesHandler.browserThumbnails)
+		if (!display.previews) {
+			missingThumbnails.clear()
+		}
+		val current = recycler.layoutManager as? LinearLayoutManager
+		if (current == null || display.grid != (current is GridLayoutManager)) {
+			val first = current?.findFirstVisibleItemPosition() ?: 0
+			recycler.layoutManager = if (display.grid) gridLayoutManager() else LinearLayoutManager(context())
+			if (first > 0) {
+				recycler.scrollToPosition(first)
+			}
+		}
+		cloudNodesAdapter.display = display
+	}
+
+	private fun gridLayoutManager(): GridLayoutManager {
+		val tileWidth = resources.getDimensionPixelSize(R.dimen.browser_tile_width)
+		return object : GridLayoutManager(context(), 1) {
+			override fun onLayoutChildren(recycler: RecyclerView.Recycler?, state: RecyclerView.State?) {
+				val columns = cloudNodesAdapter.display.columns(width - paddingLeft - paddingRight, tileWidth)
+				if (spanCount != columns) {
+					spanCount = columns
+				}
+				super.onLayoutChildren(recycler, state)
+			}
 		}
 	}
 

@@ -41,6 +41,18 @@
 	</item>
 
 	<item
+		android:id="@+id/action_grid"
+		android:checkable="true"
+		android:title="@string/screen_file_browser_grid"
+		app:showAsAction="never" />
+
+	<item
+		android:id="@+id/action_previews"
+		android:checkable="true"
+		android:title="@string/screen_file_browser_previews"
+		app:showAsAction="never" />
+
+	<item
 		android:id="@+id/action_select_items"
 		android:title="@string/screen_file_browser_select_items"
 		app:showAsAction="never" />

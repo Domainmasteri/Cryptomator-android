@@ -50,6 +50,16 @@ constructor(
 	private var chooseCloudNodeSettings: ChooseCloudNodeSettings? = null
 	private var navigationMode: ChooseCloudNodeSettings.NavigationMode? = null
 
+	internal var display = BrowserDisplay()
+		set(value) {
+			if (field != value) {
+				field = value
+				notifyDataSetChanged()
+			}
+		}
+
+	override fun getItemViewType(position: Int): Int = display.layout
+
 	private val isInSelectionMode: Boolean
 		get() = chooseCloudNodeSettings != null
 
@@ -58,7 +68,8 @@ constructor(
 	}
 
 	override fun getItemBinding(inflater: LayoutInflater, parent: ViewGroup?, viewType: Int): ItemBrowseFilesNodeBinding {
-		return ItemBrowseFilesNodeBinding.inflate(inflater, parent, false)
+		// List and grid expose the same controls and content, with different positioning.
+		return ItemBrowseFilesNodeBinding.bind(inflater.inflate(viewType, parent, false))
 	}
 
 	fun addOrReplaceCloudNode(cloudNodeModel: CloudNodeModel<*>) {
@@ -198,7 +209,7 @@ constructor(
 		}
 
 		private fun bindNodeImage(node: CloudNodeModel<*>) {
-			val image = (node as? CloudFileModel)?.takeIf { mimeTypes.isImage(it.name) }
+			val image = display.previewImage(node, mimeTypes)
 			val thumbnail = image?.thumbnail
 			if (thumbnail != null) {
 				thumbnailLoader.load(thumbnail, binding.cloudNodeImage, bindCloudNodeImage(node))
@@ -221,7 +232,7 @@ constructor(
 		}
 
 		private fun bindSettings(node: CloudNodeModel<*>) {
-			binding.settings.setOnClickListener { callback.onNodeSettingsClicked(node) }
+			binding.controls.settings.setOnClickListener { callback.onNodeSettingsClicked(node) }
 		}
 
 		private fun bindLongNodeClick(node: CloudNodeModel<*>) {
@@ -325,17 +336,17 @@ constructor(
 		}
 
 		private fun hideSettings() {
-			binding.settings.visibility = GONE
+			binding.controls.settings.visibility = GONE
 		}
 
 		private fun bindNodeSelection(cloudNodeModel: CloudNodeModel<*>) {
-			binding.itemCheckBox.setOnCheckedChangeListener { _, isChecked ->
+			binding.controls.itemCheckBox.setOnCheckedChangeListener { _, isChecked ->
 				cloudNodeModel.isSelected = isChecked
 				callback.onSelectedNodesChanged(selectedCloudNodes().size)
 			}
-			enableNodeClick { binding.itemCheckBox.toggle() }
+			enableNodeClick { binding.controls.itemCheckBox.toggle() }
 
-			binding.itemCheckBox.isChecked = cloudNodeModel.isSelected
+			binding.controls.itemCheckBox.isChecked = cloudNodeModel.isSelected
 		}
 
 		private fun fileDetails(cloudFile: CloudFileModel): String {
@@ -375,7 +386,7 @@ constructor(
 
 		private fun disableNodeActions() {
 			itemView.isEnabled = false
-			binding.settings.visibility = GONE
+			binding.controls.settings.visibility = GONE
 		}
 
 		private fun enableNodeClick(clickListener: View.OnClickListener) {
@@ -420,7 +431,7 @@ constructor(
 		}
 
 		fun selectNode(checked: Boolean) {
-			binding.itemCheckBox.isChecked = checked
+			binding.controls.itemCheckBox.isChecked = checked
 		}
 
 		abstract inner class UiStateTest(val isForFile: Boolean) {
@@ -461,8 +472,8 @@ constructor(
 				binding.llCloudFileContent.cloudFileText.visibility = VISIBLE
 				binding.llCloudFileContent.cloudFileSubText.visibility = VISIBLE
 				binding.llCloudFileContent.cloudFileProgress.visibility = GONE
-				binding.settings.visibility = VISIBLE
-				binding.itemCheckBox.visibility = GONE
+				binding.controls.settings.visibility = VISIBLE
+				binding.controls.itemCheckBox.visibility = GONE
 			}
 		}
 
@@ -474,8 +485,8 @@ constructor(
 				binding.llCloudFolderContent.cloudFolderContent.visibility = VISIBLE
 				binding.llCloudFolderContent.cloudFolderText.visibility = VISIBLE
 				binding.llCloudFolderContent.cloudFolderActionText.visibility = GONE
-				binding.settings.visibility = VISIBLE
-				binding.itemCheckBox.visibility = GONE
+				binding.controls.settings.visibility = VISIBLE
+				binding.controls.itemCheckBox.visibility = GONE
 			}
 		}
 
@@ -487,7 +498,7 @@ constructor(
 				binding.llCloudFileContent.cloudFileText.visibility = VISIBLE
 				binding.llCloudFileContent.cloudFileSubText.visibility = GONE
 				binding.llCloudFileContent.cloudFileProgress.visibility = VISIBLE
-				binding.itemCheckBox.visibility = GONE
+				binding.controls.itemCheckBox.visibility = GONE
 			}
 		}
 
@@ -499,7 +510,7 @@ constructor(
 				binding.llCloudFileContent.cloudFileText.visibility = VISIBLE
 				binding.llCloudFileContent.cloudFileSubText.visibility = VISIBLE
 				binding.llCloudFileContent.cloudFileProgress.visibility = GONE
-				binding.itemCheckBox.visibility = GONE
+				binding.controls.itemCheckBox.visibility = GONE
 			}
 
 		}
@@ -511,23 +522,23 @@ constructor(
 				binding.llCloudFolderContent.cloudFolderContent.visibility = VISIBLE
 				binding.llCloudFolderContent.cloudFolderText.visibility = VISIBLE
 				binding.llCloudFolderContent.cloudFolderActionText.visibility = VISIBLE
-				binding.itemCheckBox.visibility = GONE
+				binding.controls.itemCheckBox.visibility = GONE
 			}
 		}
 
 		inner class FileSelection : UiStateTest(true) {
 
 			override fun apply() {
-				binding.itemCheckBox.visibility = VISIBLE
-				binding.settings.visibility = GONE
+				binding.controls.itemCheckBox.visibility = VISIBLE
+				binding.controls.settings.visibility = GONE
 			}
 		}
 
 		inner class FolderSelection : UiStateTest(false) {
 
 			override fun apply() {
-				binding.itemCheckBox.visibility = VISIBLE
-				binding.settings.visibility = GONE
+				binding.controls.itemCheckBox.visibility = VISIBLE
+				binding.controls.settings.visibility = GONE
 			}
 
 		}

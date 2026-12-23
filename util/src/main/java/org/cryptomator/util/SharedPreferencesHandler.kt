@@ -134,6 +134,14 @@ constructor(context: Context) : SharedPreferences.OnSharedPreferenceChangeListen
 		defaultSharedPreferences.setValue(USE_CONFIRMATION_IN_FACE_UNLOCK_AUTHENTICATION, useConfirmationInFaceUnlockBiometricAuthentication)
 	}
 
+	var browserGrid: Boolean
+		get() = defaultSharedPreferences.getValue(BROWSER_GRID, false)
+		set(value) = defaultSharedPreferences.setValue(BROWSER_GRID, value)
+
+	var browserThumbnails: Boolean
+		get() = defaultSharedPreferences.getValue(BROWSER_THUMBNAILS, false)
+		set(value) = defaultSharedPreferences.setValue(BROWSER_THUMBNAILS, value)
+
 	fun useLiveSearch(): Boolean {
 		return defaultSharedPreferences.getValue(LIVE_SEARCH, false)
 	}
@@ -420,6 +428,8 @@ constructor(context: Context) : SharedPreferences.OnSharedPreferenceChangeListen
 		private const val LOCK_ON_SCREEN_OFF = "lockOnScreenOff"
 		private const val LOCK_GRACEFULLY = "lockGracefully"
 		private const val LIVE_SEARCH = "liveSearch"
+		private const val BROWSER_GRID = "browserGrid"
+		private const val BROWSER_THUMBNAILS = "browserThumbnails"
 		private const val GLOB_SEARCH = "globSearch"
 		private const val KEEP_UNLOCKED_WHILE_EDITING = "keepUnlockedWhileEditing"
 		private const val BACKGROUND_UNLOCK_PREPARATION = "backgroundUnlockPreparation"
